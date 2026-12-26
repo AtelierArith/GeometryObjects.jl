@@ -1,0 +1,21 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    name: Julia ${{ matrix.version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['1', 'lts']
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: ${{ matrix.version }}
+      - run: julia --project -e 'using Pkg; Pkg.test()'

@@ -29,7 +29,7 @@ end
     seriestype := :scatter
     label --> :none
     markersize --> 10c.r
-    [c.pt.x], [c.pt.y], [c.pt.z]
+    [c.p.x], [c.p.y], [c.p.z]
 end
 
 @recipe function f(geomobjs::AbstractArray{<:ConcreteGeometricTypes})
