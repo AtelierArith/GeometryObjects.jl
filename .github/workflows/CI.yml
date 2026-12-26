@@ -3,21 +3,48 @@ on:
   push:
     branches:
       - main
+  pull_request:
+permissions:
+  contents: read
 jobs:
   creategif:
     name: build-and-test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Build Docker Image
         run: make
-      - name: creategif
-        run: docker compose run --rm shell julia demo/gif/gif.jl
-      - name: upload result to release page
+      - name: Create and verify the animation
+        run: |
+          docker compose run --rm shell julia demo/gif/gif.jl
+          test -s result.gif
+          test "$(head -c 3 result.gif)" = GIF
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
+        with:
+          name: result
+          path: result.gif
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: creategif
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: result
+      - name: Upload result to the release page
         uses: ncipollo/release-action@v1
         with:
           allowUpdates: true
           omitBodyDuringUpdate: true
           tag: result/latest
           artifacts: result.gif
+          artifactErrorsFailBuild: true
           token: ${{ secrets.GITHUB_TOKEN }}
